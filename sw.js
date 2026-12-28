@@ -2,9 +2,18 @@
    Otras aplicaciones de la misma cuenta de GitHub Pages comparten dominio y, por tanto, cachés:
    el nombre lleva la carpeta de este juego y solo se borran las cachés que empiezan igual. */
 const PROPIO='los-cuatro-de-liverpool:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PROPIO+'67001caad854';
+const CACHE=PROPIO+'d45b64404e3c';
 const ARCHIVOS=["./", "manifest.webmanifest", "iconos/favicon-32.png", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-apple-180.png", "iconos/icono-recortable-512.png"];
-const llenar=async()=>(await caches.open(CACHE)).addAll(ARCHIVOS.map(a=>new Request(a,{cache:'reload'})));
+const HUELLA='142b7c52081c906d29083ecad4c1d7b776b955dee083488501e785b073880b9a';
+/* Solo se guarda si el index.html descargado es el de esta versión. Si aún se está subiendo, la instalación
+   falla, sigue la versión anterior y el navegador lo vuelve a intentar en otra apertura. */
+const llenar=async()=>{
+  const r=await Promise.all(ARCHIVOS.map(async a=>{const x=await fetch(new Request(a,{cache:'reload'}));if(!x.ok)throw new Error(a+': '+x.status);return[a,x]}));
+  const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',await r[0][1].clone().arrayBuffer()))].map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(h!==HUELLA)throw new Error('index.html no es de esta versión');
+  const c=await caches.open(CACHE);
+  await Promise.all(r.map(([a,x])=>c.put(a,x)));
+};
 self.addEventListener('install',e=>e.waitUntil(llenar().then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
   for(const k of await caches.keys())if(k.startsWith(PROPIO)&&k!==CACHE)await caches.delete(k);
