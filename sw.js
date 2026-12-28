@@ -2,7 +2,7 @@
    Otras aplicaciones de la misma cuenta de GitHub Pages comparten dominio y, por tanto, cachés:
    el nombre lleva la carpeta de este juego y solo se borran las cachés que empiezan igual. */
 const PROPIO='los-cuatro-de-liverpool:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PROPIO+'b017e7f71e4b';
+const CACHE=PROPIO+'67001caad854';
 const ARCHIVOS=["./", "manifest.webmanifest", "iconos/favicon-32.png", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-apple-180.png", "iconos/icono-recortable-512.png"];
 const llenar=async()=>(await caches.open(CACHE)).addAll(ARCHIVOS.map(a=>new Request(a,{cache:'reload'})));
 self.addEventListener('install',e=>e.waitUntil(llenar().then(()=>self.skipWaiting())));
