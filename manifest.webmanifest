@@ -1,7 +1,7 @@
 {
   "name": "Los cuatro de Liverpool",
   "short_name": "Liverpool",
-  "description": "Juegos en español para aprender sobre los Beatles.",
+  "description": "Juegos en español y en inglés para aprender sobre los Beatles.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
