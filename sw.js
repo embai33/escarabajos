@@ -2,9 +2,9 @@
    Otras aplicaciones de la misma cuenta de GitHub Pages comparten dominio y, por tanto, cachés:
    el nombre lleva la carpeta de este juego y solo se borran las cachés que empiezan igual. */
 const PROPIO='los-cuatro-de-liverpool:'+new URL(self.registration.scope).pathname+':';
-const CACHE=PROPIO+'d45b64404e3c';
+const CACHE=PROPIO+'e8fcd327c834';
 const ARCHIVOS=["./", "manifest.webmanifest", "iconos/favicon-32.png", "iconos/icono-192.png", "iconos/icono-512.png", "iconos/icono-apple-180.png", "iconos/icono-recortable-512.png"];
-const HUELLA='142b7c52081c906d29083ecad4c1d7b776b955dee083488501e785b073880b9a';
+const HUELLA='08f0c49c326e05abfff60b788b1b7a9ec0ff3b7a835601b8319ca0e4f42092fa';
 /* Solo se guarda si el index.html descargado es el de esta versión. Si aún se está subiendo, la instalación
    falla, sigue la versión anterior y el navegador lo vuelve a intentar en otra apertura. */
 const llenar=async()=>{

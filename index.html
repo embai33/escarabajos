@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-DEkWLnNm0jgzXkPA1fxURXqn81CinKJ/oJ5413eUga0=' 'sha256-xoSRyBL3wJlWLgEC1B1wamhn2vilnr1lKE3+Ed+Y1zs=' https://gc.zgo.at/count.v5.js; style-src 'unsafe-inline'; img-src 'self' data: https://embai33-escarabajos.goatcounter.com; font-src data:; connect-src 'self' https://embai33-escarabajos.goatcounter.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-+e/wWfUAJJSoD3GApVkTLq0/FTiezxiah7oCl0AbMfM=' 'sha256-xoSRyBL3wJlWLgEC1B1wamhn2vilnr1lKE3+Ed+Y1zs=' https://gc.zgo.at/count.v5.js; style-src 'unsafe-inline'; img-src 'self' data: https://embai33-escarabajos.goatcounter.com; font-src data:; connect-src 'self' https://embai33-escarabajos.goatcounter.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Los cuatro de Liverpool</title>
 <meta name="description" content="Juegos en español para aprender sobre los Beatles.">
 <meta name="robots" content="noindex">
@@ -111,6 +111,9 @@ details div{padding:0 14px 14px;display:grid;gap:6px}
 .ros form{display:flex;flex-direction:column;gap:12px;margin-top:auto;padding-bottom:16px}
 .ros input{height:50px;width:100%;min-width:0;padding:0 14px;background:var(--negro);border:2px solid #97a6a9;border-radius:6px;color:var(--ambar);font:700 21px Barlow,Arial,sans-serif;text-transform:uppercase;letter-spacing:.03em}
 .ros input::placeholder{color:#b9c4c6;font-weight:600;font-size:17px;text-transform:none;letter-spacing:0;opacity:1}
+.copia{display:flex;align-items:flex-start;gap:4px 28px}.copia .enl{text-align:left}.copia [data-a=borrar]{margin-left:auto;text-align:right}
+@media(max-width:699px){.copia{gap:16px}.copia .enl{max-width:6.3em}}
+.aviso3{overflow-wrap:anywhere}
 .aviso{font-weight:700;color:#ffe0a3}.aviso:empty{display:none}
 .kb{display:grid;gap:7px}.kb div{display:flex;gap:4px;justify-content:center}
 .kb button{flex:0 1 36px;height:44px;border:0;border-radius:5px;background:var(--tecla);color:var(--negro);font-weight:700;font-size:19px;padding:0;box-shadow:0 3px 0 var(--canto)}
@@ -290,6 +293,7 @@ html:has(#info[open]){overflow:hidden}
 <main id="app"><noscript>Este juego necesita JavaScript.</noscript></main>
 <p id="voz" class="oculto" role="status"></p>
 <dialog id="info" aria-labelledby="info-t"></dialog>
+<input id="archivo" type="file" accept=".json,application/json" hidden>
 <script type="application/json" id="banco">{
 "version":"0.8",
 "dificultades":{"1": "Fácil", "2": "Media", "3": "Difícil"},
@@ -2514,6 +2518,63 @@ const recoger=()=>{prog=unir(prog,sano(leer('-progreso',null)))};
 function guardar(){recoger();hayLocal=escribir('-progreso',prog);subir()}
 addEventListener('storage',e=>{if(e.key!==CLAVE+'-progreso')return;recoger();if(pant==='inicio'||pant==='progreso')pintar()});
 
+/* ---------- Exportar e importar el progreso ----------
+   El archivo lleva {formato, version, fecha, progreso: prog.p}; nada que identifique al jugador. */
+const FORMATO='los-cuatro-de-liverpool/progreso', TOPE=5e6;
+let progMsg='', bajar=null; /* bajar: otra forma de guardar el archivo, si el sitio donde se juega la necesita */
+const conocida=k=>{const[a,b]=[k.slice(0,2),k.slice(2)];return['R','P','S','C','D'].includes(k)||Object.hasOwn(POR,k)||(['R:','S:','C:'].includes(a)?Object.hasOwn(RPOR,b):a==='P:'?Object.hasOwn(JPOR,b):a==='D:'&&Object.hasOwn(CORTA,b))};
+/* En R, ok es el mejor rosco (hasta 27), no un número de aciertos. */
+const creible=(k,x)=>esObj(x)&&Number.isInteger(x.n)&&x.n>0&&x.n<1e6&&Number.isInteger(x.ok)&&x.ok>=0&&x.ok<=(k==='R'?27:x.n)&&(x.u===0||x.u===1)&&Number.isInteger(x.t)&&x.t>0;
+function aviso(t,b){progMsg=t;if(pant!=='progreso')return;pintar();app.querySelector(`[data-a=${b}]`)?.focus({preventScroll:true});app.querySelector('.aviso3')?.scrollIntoView({block:'nearest'})}
+async function exportar(){
+  recoger();
+  if(!Object.keys(prog.p).length)return aviso('Aún no hay progreso que exportar. Juega alguna partida primero.','exportar');
+  const d=new Date(),dd=n=>String(n).padStart(2,'0'),nombre=`progreso-los-cuatro-de-liverpool-${d.getFullYear()}-${dd(d.getMonth()+1)}-${dd(d.getDate())}.json`;
+  const texto=JSON.stringify({formato:FORMATO,version:1,fecha:d.toISOString(),progreso:prog.p},null,1);
+  if(bajar){try{await bajar(nombre,texto)}catch{return aviso('No se ha guardado el archivo.','exportar')}return aviso(`Progreso exportado en «${nombre}».`,'exportar')}
+  /* En el iPhone, el juego instalado no tiene descargas: se usa el menú de compartir. */
+  if(navigator.standalone===true){
+    const a=new File([texto],nombre,{type:'application/json'});
+    if(navigator.canShare?.({files:[a]})){
+      try{await navigator.share({files:[a]});return aviso(`Progreso exportado en «${nombre}».`,'exportar')}
+      catch(e){if(e.name==='AbortError')return aviso('No se ha guardado el archivo.','exportar')}
+    }
+  }
+  const u=URL.createObjectURL(new Blob([texto],{type:'application/json'})),e=document.createElement('a');
+  e.href=u;e.download=nombre;document.body.append(e);e.click();e.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+  aviso(`Progreso exportado. Busca «${nombre}» en tus descargas.`,'exportar');
+}
+/* Une el archivo con lo que hay: en cada ficha manda la respuesta más reciente y se queda el recuento más alto,
+   así que importar dos veces lo mismo no suma dos veces. Devuelve cuántas fichas cambian. */
+function sumar(p){
+  recoger();
+  const ahora=Date.now(),r=prog.r||0,ks=Object.keys(p).filter(k=>conocida(k)&&creible(k,p[k])).sort((a,b)=>p[a].t-p[b].t);
+  let n=0,i=0;
+  for(const k of ks){
+    const x=p[k],y=Object.hasOwn(prog.p,k)?prog.p[k]:null;
+    /* Lo anterior al último borrado se descartaría al guardar: se le pone una fecha posterior, sin cambiar el orden. */
+    let t=Math.min(x.t,ahora);if(t<=r)t=y?0:r+ ++i;
+    if(!y){prog.p[k]={n:x.n,ok:x.ok,u:x.u,t};n++;continue}
+    const z={n:Math.max(x.n,y.n),ok:Math.max(x.ok,y.ok),u:t>y.t?x.u:y.u,t:Math.max(t,y.t)};
+    if(z.n===y.n&&z.ok===y.ok&&z.u===y.u&&z.t===y.t)continue;
+    if(z.t===y.t)z.t++; /* para que otras pestañas y dispositivos vean el cambio */
+    prog.p[k]=z;n++;
+  }
+  if(n)guardar();
+  return{n,validas:ks.length,fuera:Object.keys(p).length-ks.length};
+}
+const archivo=document.getElementById('archivo');
+archivo.addEventListener('change',async()=>{
+  const f=archivo.files[0];if(!f)return;
+  let d=null;try{if(f.size<=TOPE)d=JSON.parse(await f.text())}catch{}
+  archivo.value='';
+  if(!esObj(d)||d.formato!==FORMATO||!esObj(d.progreso))return aviso('Ese archivo no es una copia del progreso de este juego. No se ha cambiado nada.','importar');
+  if(d.version!==1)return aviso('Ese archivo es de una versión más nueva del juego. Actualiza el juego y vuelve a probar. No se ha cambiado nada.','importar');
+  const{n,validas,fuera}=sumar(d.progreso);
+  if(!validas)return aviso('Ese archivo no contiene ningún resultado válido. No se ha cambiado nada.','importar');
+  aviso((n?`Progreso importado: ${plural(n,'resultado añadido o actualizado','resultados añadidos o actualizados')}.`:'Ya tenías todo lo que hay en ese archivo.')+(fuera?` ${plural(fuera,'resultado no se ha podido leer','resultados no se han podido leer')}.`:''),'importar');
+});
+
 /* ---------- Estado ---------- */
 let pant='inicio', borrar=false;
 const VALORES={n:[10,20,50,0],rt:[180,300,0],rn:[1,0,3],pg:['',...Object.keys(BANCO.grupos)],pn:[1,3,5],sm:['pistas','palabras'],sn:[1,2,3],cn:[8,12,16],cd:[1,0,3],dn:[7,9,12]};
@@ -3136,10 +3197,15 @@ const INFO=()=>`${cabecera('Sobre el juego')}
 <div><dt>Autodefinido</dt><dd>Como un crucigrama, con las pistas dentro de las casillas. La flecha marca dónde empieza cada palabra y hacia dónde va.</dd></div>
 <div><dt>Relacionar</dt><dd>Une con un cable cada tecla de la izquierda con su pareja de la derecha. Si fallas alguna, tienes un segundo intento.</dd></div>
 </dl><p>En total hay ${F.length} preguntas en Beatles quiz, ${R.length} palabras para el rosco, la sopa y el crucigrama, ${BANCO.cuadros.length} autodefinidos y ${J.length} parejas para relacionar.</p><p>Las preguntas del quiz que falles se guardan para repasarlas desde la portada. En «Mi progreso» ves cómo vas en cada juego.</p><p>La silueta de la portada abre la lista de canciones de los Beatles, por fecha y con su álbum.</p></section>
+<section><h2>Exportar, importar y borrar tu progreso</h2><p>Las tres opciones están al final de «Mi progreso».</p><dl>
+<div><dt>Exportar mi progreso</dt><dd>Guarda en tu dispositivo un archivo (.json) con tus resultados de los seis juegos. Sirve como copia de seguridad o para seguir en otro móvil, ordenador o navegador. En el iPhone, si juegas desde el icono de la pantalla de inicio, se abre el menú de compartir: elige «Guardar en Archivos».</dd></div>
+<div><dt>Importar mi progreso</dt><dd>Elige un archivo exportado antes desde este juego. Sus resultados se unen a los que ya tengas, sin borrar nada: en cada pregunta o palabra cuenta tu respuesta más reciente. Si importas dos veces el mismo archivo, no se suma dos veces.</dd></div>
+<div><dt>Borrar mi progreso</dt><dd>Pone a cero los resultados de los seis juegos, después de pedirte confirmación. No se puede deshacer, salvo que hayas exportado una copia y la importes.</dd></div>
+</dl><p>Tus ajustes y las partidas a medias no van en el archivo ni se borran con esta opción.</p><p>Si varias personas jugáis en el mismo dispositivo, el progreso es común. Para cambiar de jugador, exporta el tuyo, bórralo e importa el de la otra persona.</p><p>El archivo no lleva tu nombre ni otros datos personales, y el juego no lo envía a ningún sitio.</p></section>
 <section><h2>Juego no oficial</h2><p>Es un juego hecho por afición, gratuito, sin publicidad y sin fines comerciales.</p><p>No tiene relación con The Beatles, sus miembros o sus herederos, ni con Apple Corps, las discográficas o cualquier otra entidad. Ninguna lo ha encargado, patrocinado, revisado ni aprobado.</p></section>
 <section><h2>De dónde sale la información</h2><p>Toda la información utilizada para crear el juego procede de fuentes de acceso público en internet: la web oficial de los Beatles, webs de sus miembros, museos, medios de comunicación, listas de éxitos y obras de consulta, entre otras. Cada explicación enlaza las suyas.</p><p>Las fuentes se consultaron en diciembre de 2026. Alguna página puede haber cambiado desde entonces, o pedir registro o suscripción para leerla entera.</p><p>Las preguntas y los textos se han elaborado con ayuda de inteligencia artificial, a partir de esas fuentes. Puede quedar algún error. Si lo encuentras, avisa al autor con el número de ficha que aparece junto a la fuente.</p></section>
 <section><h2>Derechos de autor</h2><p>Que una información se pueda consultar no significa que esté libre de derechos. Las letras, las grabaciones, las portadas, los nombres y las marcas pertenecen a sus titulares.</p><p>De las canciones solo se citan frases sueltas, de un verso o menos, para adivinar el título. El juego no incluye letras completas, grabaciones, fotografías ni portadas. Los dibujos se han hecho para él, salvo la silueta de la portada, que pertenece a su autor.</p></section>
-<section><h2>Tus datos</h2><p>El juego no te pide datos personales, no usa cookies y no lleva publicidad. ${dondeGuarda()}${hayLocal||enCuenta?' Puedes borrarlo en «Mi progreso».':''}</p>${hayLocal?'<p>Tus ajustes y las partidas a medias se quedan en este navegador. Si borras sus datos, se pierden.</p>':''}<p>Esta versión web cuenta las visitas con GoatCounter. Anota la web de la que vienes, el navegador, el sistema, el país, el idioma y el ancho de pantalla. No usa cookies ni guarda tu dirección IP: solo la mantiene en memoria, hasta 8 horas, para no contarte dos veces. No recibe tus respuestas ni tu progreso. <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">Privacidad de GoatCounter</a>.</p><p>Safari puede borrar lo que guarda una web si pasan siete días de uso del navegador sin que entres en ella. Para evitarlo, añade el juego a la pantalla de inicio antes de empezar y juega desde su icono: guarda su progreso aparte del de Safari. <a href="https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/" target="_blank" rel="noopener">Norma de Safari (en inglés)</a>.</p><p>Si juegas desde una página web, el servicio que la aloja puede registrar la visita, por ejemplo la dirección IP. Los enlaces a las fuentes y a LinkedIn llevan a webs ajenas, con sus propias normas.</p></section>
+<section><h2>Tus datos</h2><p>El juego no te pide datos personales, no usa cookies y no lleva publicidad. ${dondeGuarda()}${hayLocal||enCuenta?' Puedes exportarlo o borrarlo en «Mi progreso».':''}</p>${hayLocal?'<p>Tus ajustes y las partidas a medias se quedan en este navegador. Si borras sus datos, se pierden.</p>':''}<p>Esta versión web cuenta las visitas con GoatCounter. Anota la web de la que vienes, el navegador, el sistema, el país, el idioma y el ancho de pantalla. No usa cookies ni guarda tu dirección IP: solo la mantiene en memoria, hasta 8 horas, para no contarte dos veces. No recibe tus respuestas ni tu progreso. <a href="https://www.goatcounter.com/help/privacy" target="_blank" rel="noopener">Privacidad de GoatCounter</a>.</p><p>Safari puede borrar lo que guarda una web si pasan siete días de uso del navegador sin que entres en ella. Para evitarlo, añade el juego a la pantalla de inicio antes de empezar y juega desde su icono: guarda su progreso aparte del de Safari. <a href="https://webkit.org/blog/10218/full-third-party-cookie-blocking-and-more/" target="_blank" rel="noopener">Norma de Safari (en inglés)</a>.</p><p>Si juegas desde una página web, el servicio que la aloja puede registrar la visita, por ejemplo la dirección IP. Los enlaces a las fuentes y a LinkedIn llevan a webs ajenas, con sus propias normas.</p></section>
 <p class="nota">Tipografías: Barlow (SIL Open Font License) y Permanent Marker (Apache License 2.0).</p>
 <p class="autor"><span>Aplicación creada por</span><a href="https://www.linkedin.com/in/emilio-monte-boquet" target="_blank" rel="noopener" aria-label="EMB en LinkedIn">EMB · LinkedIn</a></p>
 </div>`;
@@ -3342,12 +3408,13 @@ progreso(){
   <section><h2 style="margin-bottom:12px">Relacionar palabras</h2><div class="filas">${(()=>{const s=J.filter(x=>prog.p['P:'+x.id]?.u===1).length,m=J.filter(x=>prog.p['P:'+x.id]?.u===0).length,x=prog.p.P;return`<div><b>Parejas</b><div class="barra" aria-hidden="true"><i style="width:${s/J.length*100}%"></i><i style="width:${m/J.length*100}%"></i></div><p class="nota">${s} de ${J.length} sabidas${m?`, ${m} por repasar`:''}</p></div><div><b>Paneles perfectos</b><p>${x?`${x.ok} de ${plural(x.n,'panel hecho','paneles hechos')}`:'Aún no has hecho ninguno.'}</p></div>`})()}</div></section>
   ${[['S','Sopa de letras','Sopas completas sin ayuda','sopa hecha','sopas hechas','ninguna'],['C','Crucigrama','Crucigramas sin ayuda ni fallos','crucigrama hecho','crucigramas hechos','ninguno'],['D','Autodefinido','Autodefinidos sin ayuda ni fallos','autodefinido hecho','autodefinidos hechos','ninguno']].map(([k,t,b,u,v,z])=>{const R=k==='D'?Object.keys(CORTA).map(PAL):BANCO.rosco,s=R.filter(w=>prog.p[k+':'+w.id]?.u===1).length,m=R.filter(w=>prog.p[k+':'+w.id]?.u===0).length,x=prog.p[k];return`<section><h2 style="margin-bottom:12px">${t}</h2><div class="filas"><div><b>Palabras</b><div class="barra" aria-hidden="true"><i style="width:${s/R.length*100}%"></i><i style="width:${m/R.length*100}%"></i></div><p class="nota">${s} de ${R.length} sin ayuda${m?`, ${m} por repasar`:''}</p></div><div><b>${b}</b><p>${x?`${x.ok} de ${plural(x.n,u,v)}`:`Aún no has terminado ${z}.`}</p></div></div></section>`}).join('')}
   <p class="nota">${dondeGuarda()}</p>
-  ${!Object.keys(prog.p).length?'':borrar?`<div class="botones"><button class="cta" data-a="borrar-si">Sí, borrar mi progreso</button><button class="alt" data-a="borrar-no">No, conservarlo</button></div>`:'<button class="enl" data-a="borrar">Borrar mi progreso</button>'}</div>`}
+  ${borrar?`<div class="botones"><button class="cta" data-a="borrar-si">Sí, borrar mi progreso</button><button class="alt" data-a="borrar-no">No, conservarlo</button></div>`:`<div class="copia"><button class="enl" data-a="exportar">Exportar mi progreso</button><button class="enl" data-a="importar">Importar mi progreso</button>${Object.keys(prog.p).length?'<button class="enl" data-a="borrar">Borrar mi progreso</button>':''}</div>`}
+  ${progMsg?`<p class="aviso aviso3">${esc(progMsg)}</p>`:''}</div>`}
 };
 function pintar(){app.innerHTML=P[pant]();if(pant==='relacionar')cables();ajustarPistas();anunciar()}
 /* Sopa y Relacionar se repintan enteras: su aviso se copia a #voz, que no se sustituye, para que se anuncie. */
-function anunciar(){const v=document.getElementById('voz'),t=(pant==='sopa'?app.querySelector('.estado'):pant==='relacionar'?app.querySelector('.aviso2'):null)?.textContent||'';if(v.textContent!==t)v.textContent=t}
-function ir(p){pant=p;borrar=false;pintar();scrollTo(0,0);if(p==='rosco')return enfocar();if(p==='crucigrama'||p==='autodefinido')return app.querySelector('.cruci .now').focus({preventScroll:true});(app.querySelector('.pie button')||app.querySelector('h1,.teclas button'))?.focus({preventScroll:true})}
+function anunciar(){const v=document.getElementById('voz'),t=(pant==='sopa'?app.querySelector('.estado'):pant==='relacionar'?app.querySelector('.aviso2'):pant==='progreso'?app.querySelector('.aviso3'):null)?.textContent||'';if(v.textContent!==t)v.textContent=t}
+function ir(p){pant=p;borrar=false;progMsg='';pintar();scrollTo(0,0);if(p==='rosco')return enfocar();if(p==='crucigrama'||p==='autodefinido')return app.querySelector('.cruci .now').focus({preventScroll:true});(app.querySelector('.pie button')||app.querySelector('h1,.teclas button'))?.focus({preventScroll:true})}
 const elegidas=()=>empezar(escoger(filtradas(),elec.n||F.length),'eleccion');
 const alternar=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v];
 function repintar(id){pintar();document.getElementById(id)?.focus({preventScroll:true})}
@@ -3384,7 +3451,8 @@ const A={
   'c-rendir':()=>{ver=true;const y=scrollY;pintar();scrollTo(0,y);app.querySelector('[data-a=c-no]').focus()},'c-no':()=>{ver=false;const y=scrollY;pintar();scrollTo(0,y);app.querySelector('[data-a=c-rendir]').focus()},'c-fin':()=>{ver=false;for(const q of cru.pal)if(letrasDe(q,cru.w).every(([c,l])=>cru.let[c]&&igual(cru.let[c],l)))cru.ok[q.id]=1;acabarCru()},
   'c-n':(v,b)=>{elec.cn=+v;escribir('-eleccion',elec);repintar(b.id)},
   'c-nivel':(v,b)=>{elec.cd=+v;escribir('-eleccion',elec);repintar(b.id)},
-  borrar:()=>{borrar=true;pintar();app.querySelector('[data-a=borrar-no]').focus()},
+  exportar,importar:()=>archivo.click(),
+  borrar:()=>{borrar=true;progMsg='';pintar();app.querySelector('[data-a=borrar-no]').focus()},
   'borrar-no':()=>{borrar=false;pintar();app.querySelector('[data-a=borrar]').focus()},
   'borrar-si':()=>{prog={p:{},r:Date.now()};guardar();ir('progreso')}
 };
